@@ -1,0 +1,141 @@
+ok   one extension, mailbox, is registered
+wrote gen/routes.rb
+wrote gen/assets.rb
+wrote gen/locales.rb
+wrote gen/controllers.rb
+wrote gen/concerns.rb
+wrote gen/views.rb
+wrote gen/helpers.rb
+wrote gen/components.rb
+wrote gen/jobs.rb
+wrote gen/console.rb
+wrote gen/public.rb
+wrote gen/app.rb
+ok   an application without mailboxes gets nothing of it
+identical gen/routes.rb
+identical gen/assets.rb
+identical gen/locales.rb
+identical gen/controllers.rb
+identical gen/concerns.rb
+identical gen/views.rb
+identical gen/helpers.rb
+identical gen/components.rb
+identical gen/jobs.rb
+wrote gen/mailers.rb
+wrote gen/tasks/sweep.rb
+wrote gen/mailboxes.rb
+identical gen/console.rb
+identical gen/public.rb
+wrote gen/app.rb
+ok   gen/mailboxes.rb is the fixture's, and gen/app.rb loads the mailboxes after the concerns, before the tasks
+stale: gen/mailboxes.rb
+stale: gen/app.rb
+removed gen/mailboxes.rb
+identical gen/routes.rb
+identical gen/assets.rb
+identical gen/locales.rb
+identical gen/controllers.rb
+identical gen/concerns.rb
+identical gen/views.rb
+identical gen/helpers.rb
+identical gen/components.rb
+identical gen/jobs.rb
+identical gen/mailers.rb
+identical gen/tasks/sweep.rb
+identical gen/console.rb
+identical gen/public.rb
+wrote gen/app.rb
+ok   a file of app/mailboxes without a class is loaded, and nothing is written for it
+identical gen/routes.rb
+identical gen/assets.rb
+identical gen/locales.rb
+identical gen/controllers.rb
+identical gen/concerns.rb
+identical gen/views.rb
+identical gen/helpers.rb
+identical gen/components.rb
+identical gen/jobs.rb
+identical gen/mailers.rb
+identical gen/tasks/sweep.rb
+wrote gen/mailboxes.rb
+identical gen/console.rb
+identical gen/public.rb
+wrote gen/app.rb
+stale: gen/mailboxes.rb
+stale: gen/app.rb
+removed gen/mailboxes.rb
+identical gen/routes.rb
+identical gen/assets.rb
+identical gen/locales.rb
+identical gen/controllers.rb
+identical gen/concerns.rb
+identical gen/views.rb
+identical gen/helpers.rb
+identical gen/components.rb
+identical gen/jobs.rb
+identical gen/mailers.rb
+identical gen/tasks/sweep.rb
+identical gen/console.rb
+identical gen/public.rb
+wrote gen/app.rb
+identical gen/routes.rb
+identical gen/assets.rb
+identical gen/locales.rb
+identical gen/controllers.rb
+identical gen/concerns.rb
+identical gen/views.rb
+identical gen/helpers.rb
+identical gen/components.rb
+identical gen/jobs.rb
+identical gen/mailers.rb
+identical gen/tasks/sweep.rb
+identical gen/console.rb
+identical gen/public.rb
+identical gen/app.rb
+ok   without the last mailbox gen/mailboxes.rb goes, unless it is not gen's
+identical gen/routes.rb
+identical gen/assets.rb
+identical gen/locales.rb
+identical gen/controllers.rb
+identical gen/concerns.rb
+identical gen/views.rb
+identical gen/helpers.rb
+identical gen/components.rb
+identical gen/jobs.rb
+identical gen/mailers.rb
+identical gen/tasks/sweep.rb
+wrote gen/mailboxes.rb
+identical gen/console.rb
+identical gen/public.rb
+wrote gen/app.rb
+app/mailboxes has no ApplicationMailbox
+app/mailboxes has no ApplicationMailbox
+./app/mailboxes/application_mailbox.rb:2: routing names :ghost, but app/mailboxes has no GhostMailbox
+./app/mailboxes/application_mailbox.rb:2: routing names :ghost, but app/mailboxes has no GhostMailbox
+./app/mailboxes/support_mailbox.rb:2: routing belongs in ApplicationMailbox, not SupportMailbox
+./app/mailboxes/support_mailbox.rb:2: routing belongs in ApplicationMailbox, not SupportMailbox
+./app/mailboxes/application_mailbox.rb:2: routing takes a Regexp literal, a String or all: (a lambda or a method name is not supported yet)
+./app/mailboxes/application_mailbox.rb:2: routing takes a Regexp literal, a String or all: (a lambda or a method name is not supported yet)
+./app/mailboxes/application_mailbox.rb:2: routing takes a Regexp literal (/.../ with i, m or x), a String or all:
+./app/mailboxes/application_mailbox.rb:2: routing takes a Regexp literal (/.../ with i, m or x), a String or all:
+./app/mailboxes/application_mailbox.rb:2: routing takes PATTERN => :mailbox
+./app/mailboxes/application_mailbox.rb:2: routing takes PATTERN => :mailbox
+./app/mailboxes/application_mailbox.rb:2: routing takes PATTERN => :mailbox (a Symbol)
+./app/mailboxes/application_mailbox.rb:2: routing takes PATTERN => :mailbox (a Symbol)
+./app/mailboxes/application_mailbox.rb:2: routing all: takes a mailbox name, as in routing all: :inbox
+./app/mailboxes/application_mailbox.rb:2: routing all: takes a mailbox name, as in routing all: :inbox
+./app/mailboxes/application_mailbox.rb:2: gen reads routing only in the body of a top-level class, indented by two spaces
+./app/mailboxes/application_mailbox.rb:2: gen reads routing only in the body of a top-level class, indented by two spaces
+./app/mailboxes/application_mailbox.rb:2: gen reads routing only at the start of a line of its own in the class body
+./app/mailboxes/application_mailbox.rb:2: gen reads routing only at the start of a line of its own in the class body
+./app/mailboxes/application_mailbox.rb:1: gen reads routing only at the start of a line of its own in the class body
+./app/mailboxes/application_mailbox.rb:1: gen reads routing only at the start of a line of its own in the class body
+./app/mailboxes/support_mailbox.rb:2: before_processing takes one method name as a Symbol
+./app/mailboxes/support_mailbox.rb:2: before_processing takes one method name as a Symbol
+./app/mailboxes/support_mailbox.rb:2: after_processing takes one method name as a Symbol
+./app/mailboxes/support_mailbox.rb:2: after_processing takes one method name as a Symbol
+./app/mailboxes/application_mailbox.rb:2: the heredoc <<~TEXT is not closed; gen cannot read the declarations after it
+./app/mailboxes/application_mailbox.rb:2: the heredoc <<~TEXT is not closed; gen cannot read the declarations after it
+ok   a mailbox gen cannot read is refused in one line, and no file is written or removed
+ok   mailboxes read the same lines as components and Current
+7 tests, 89 assertions, 0 failures

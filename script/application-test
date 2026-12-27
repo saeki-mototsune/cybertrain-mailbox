@@ -1,0 +1,227 @@
+#!/usr/bin/env bash
+# Drives an application that receives mail from end to end: a new app on a
+# checkout of CyberTrain with a scaffold, a job and this package added by
+# `spin add`, a mailbox that saves a record and enqueues the job, and a
+# controller that names no mailbox. The table and the mailbox are the
+# generators'. `db migrate`, `cybertrain check` (no finding, in what the
+# generators write and in what is made of it), `cybertrain test`, `cybertrain
+# build`, then mails posted to the built binary's ingress: refused with a
+# wrong password, with none and over InboundMail's size limit, accepted with
+# the right one, once however often it comes. Last, a mailbox gen cannot
+# read, which `cybertrain check` reports once. The first failure stops it with
+# a non-zero status and leaves the app's directory in place to look at.
+#
+# CYBERTRAIN_ROOT is the checkout, ../CyberTrain unless set. Its CLI is run
+# (`ruby -I`), or, with CYBERTRAIN_E2E_CLI=gem, the `cybertrain` on PATH; its
+# script/e2e.d/lib.sh has the functions not defined here. The compiles run
+# one after another: minutes, not seconds.
+#
+# usage: script/application-test
+set -euo pipefail
+
+if [ $# -ne 0 ]; then
+  echo "usage: script/application-test" >&2
+  exit 2
+fi
+
+PACKAGE=$(cd "$(dirname "$0")/.." && pwd)
+framework=${CYBERTRAIN_ROOT:-$PACKAGE/../CyberTrain}
+if [ ! -f "$framework/script/e2e.d/lib.sh" ]; then
+  echo "application-test: no checkout of CyberTrain in $framework: set CYBERTRAIN_ROOT to one" >&2
+  exit 2
+fi
+framework=$(cd "$framework" && pwd)
+
+# e2e_init sets ROOT to the checkout lib.sh is in.
+# shellcheck source=/dev/null
+. "$framework/script/e2e.d/lib.sh"
+e2e_init application-test
+e2e_use_cli
+
+PASSWORD=application-test-password
+INGRESS=/rails/action_mailbox/relay/inbound_emails
+
+# `run WHAT COMMAND...`: COMMAND with its output in run.log, shown when it
+# fails.
+run() {
+  local what=$1
+  shift
+  "$@" > run.log 2>&1 || { cat run.log >&2; fail "$what"; }
+}
+
+# The mailbox `generate` writes, whose `process` does nothing: `cybertrain
+# check` has nothing to say of it. Then what the mailbox is to do.
+add_mailbox() {
+  step "generate action_mailbox, generate mailbox support"
+  run "generate action_mailbox" cybertrain generate action_mailbox
+  run "generate mailbox" cybertrain generate mailbox support
+  expect_equal "the package's line in bin/gen.rb" "1" "$(grep -c '^require "cybertrain/generator/mailbox"$' bin/gen.rb)"
+  step "db migrate"
+  run "db migrate" cybertrain db migrate
+  step "cybertrain check, as generated"
+  no_findings
+  step "a mailbox that saves a record and enqueues a job"
+  sed 's|^  # routing /^support@/i => :support$|  routing /^support@/i => :support|' app/mailboxes/application_mailbox.rb > mailbox.new
+  mv mailbox.new app/mailboxes/application_mailbox.rb
+  grep -q '^  routing ' app/mailboxes/application_mailbox.rb || fail "no routing to uncomment in ApplicationMailbox"
+  mkdir -p test/mailboxes
+  cat > app/mailboxes/support_mailbox.rb <<'RUBY'
+class SupportMailbox < ApplicationMailbox
+  def process
+    ticket = Ticket.create!(subject: mail.subject, sender: mail.from.first, logged: false)
+    NoteTicketJob.perform_later({ "id" => ticket.id })
+  end
+end
+RUBY
+  cat > test/mailboxes/support_mailbox_test.rb <<'RUBY'
+require "test_helper"
+
+class SupportMailboxTest < ActiveSupport::TestCase
+  test "a mail to support@ is a ticket, which the job marks" do
+    performed = perform_enqueued_jobs do
+      inbound = receive_inbound_email_from_mail(to: "Support@example.com", from: "ann@example.com",
+                                                subject: "Help", body: "It broke.")
+      assert inbound.delivered?
+    end
+    assert_equal 1, performed
+    ticket = Ticket.find_by!(sender: "ann@example.com")
+    assert_equal "Help", ticket.subject
+    assert ticket.logged
+  end
+end
+RUBY
+}
+
+# The application, in the current directory once it is made.
+make_app() {
+  step "app in $WORK"
+  cd "$WORK"
+  run "cybertrain new" cybertrain new shop --path "$ROOT"
+  cd shop
+  run "generate scaffold" cybertrain generate scaffold ticket subject:string sender:string logged:boolean
+  run "generate job" cybertrain generate job note_ticket
+  run "generate active_storage" cybertrain generate active_storage
+  cat > app/jobs/note_ticket_job.rb <<'RUBY'
+class NoteTicketJob < Cybertrain::Job::Base
+  def perform(args)
+    ticket = Ticket.find_by(id: Cybertrain::Cast.int(args["id"]))
+    ticket.update!(logged: true) unless ticket.nil?
+  end
+end
+RUBY
+  # The ingress's own limit is what is tried below, not the server's, which
+  # is lower unless config/app.rb raises it.
+  awk '{ print } /^Cybertrain.configure do/ { print "  c.body_limits = { \"/rails/action_mailbox/\" => 52_428_800 }" }' \
+    config/app.rb > app.new
+  mv app.new config/app.rb
+  grep -q '^  c.body_limits = ' config/app.rb || fail "no body_limits in config/app.rb"
+  run "spin add cybertrain-mailbox" cybertrain spin add cybertrain-mailbox --path "$PACKAGE"
+}
+
+no_findings() {
+  run "cybertrain check" cybertrain check
+  if grep -Eq '^(app|bin|config|db|lib|test)/[^ ]*:[0-9]+' run.log; then
+    cat run.log >&2
+    fail "cybertrain check has a finding"
+  fi
+}
+
+# `post_mail FILE [USER:PASSWORD]`: the status the ingress answers.
+post_mail() {
+  local auth=()
+  if [ $# -gt 1 ]; then auth=(-u "$2"); fi
+  curl -sS -o /dev/null -w '%{http_code}' "${auth[@]+"${auth[@]}"}" -H "Content-Type: message/rfc822" \
+    -H "Expect:" --data-binary "@$1" "$base$INGRESS"
+}
+
+# `write_mail FILE SUBJECT`
+write_mail() {
+  printf 'From: ann@example.com\r\nTo: support@example.com\r\nSubject: %s\r\nMessage-ID: <%s@example.com>\r\n\r\nIt broke.\r\n' \
+    "$2" "$2" > "$1"
+}
+
+# The tickets' page once it has a ticket the job marked.
+await_ticket() {
+  local page
+  for _ in $(seq 1 60); do
+    page=$(curl -fsS "$base/tickets")
+    case "$page" in *"<td>true</td>"*) printf '%s' "$page"; return 0 ;; esac
+    sleep 0.5
+  done
+  fail "no ticket that the job marked on /tickets within 30 seconds: $page"
+}
+
+serve_and_post() {
+  local base port page size
+  step "serve dist/shop"
+  cd dist
+  export CYBERTRAIN_SECRET_KEY_BASE=application-test-secret-application-test-secret-application-test
+  run "./shop migrate" ./shop migrate
+  port=$(free_port)
+  base="http://127.0.0.1:$port"
+  start_server "$PWD/server.log" env PORT="$port" CYBERTRAIN_INBOUND_EMAIL_PASSWORD="$PASSWORD" ./shop
+  wait_for_up "$base" "$port"
+
+  # Each of the refused would be a ticket of its own if it came in.
+  step "mails the ingress refuses"
+  write_mail wrong.eml wrong
+  expect_equal "a wrong password" "401" "$(post_mail wrong.eml actionmailbox:wrong)"
+  write_mail none.eml none
+  expect_equal "no password" "401" "$(post_mail none.eml)"
+  write_mail large.eml large
+  # One byte over InboundMail::MAX_BYTES in all.
+  size=$(wc -c < large.eml)
+  head -c "$((26214401 - size))" /dev/zero | tr '\0' a >> large.eml
+  expect_equal "one byte over the size limit" "413" "$(post_mail large.eml "actionmailbox:$PASSWORD")"
+
+  step "a mail it takes"
+  write_mail good.eml good
+  expect_equal "the ingress password" "204" "$(post_mail good.eml "actionmailbox:$PASSWORD")"
+  expect_equal "the same mail again" "204" "$(post_mail good.eml "actionmailbox:$PASSWORD")"
+  page=$(await_ticket)
+  expect_contains "GET /tickets" "<td>good</td>" "$page"
+  expect_contains "GET /tickets" "<td>ann@example.com</td>" "$page"
+  # A job still on its way would show by now: nothing else was stored.
+  sleep 2
+  page=$(curl -fsS "$base/tickets")
+  expect_equal "the tickets" "1" "$(printf '%s\n' "$page" | grep -c '<td>ann@example.com</td>')"
+  if grep -qF "$PASSWORD" "$SERVER_LOG"; then fail "the password is in the server log"; fi
+  stop_server
+  SERVER_LOG=""
+  cd ..
+}
+
+# What gen refuses, `cybertrain check` says, once.
+refused_mailbox() {
+  step "cybertrain check, a mailbox gen cannot read"
+  sed 's|routing /^support@/i =>|routing ->(mail) { true } =>|' app/mailboxes/application_mailbox.rb > mailbox.new
+  mv mailbox.new app/mailboxes/application_mailbox.rb
+  if cybertrain check > run.log 2>&1; then
+    cat run.log >&2
+    fail "cybertrain check passed"
+  fi
+  if [ "$(grep -c 'a lambda or a method name is not supported yet' run.log)" != 1 ] ||
+     ! grep -q '^app/mailboxes/application_mailbox.rb:2' run.log; then
+    cat run.log >&2
+    fail "cybertrain check does not say it once, with its place"
+  fi
+}
+
+WORK=$(e2e_workdir application-test)
+# shellcheck disable=SC2034 # lib.sh's fail names it
+E2E_LEFT=$WORK
+make_app
+add_mailbox
+step "cybertrain gen, cybertrain check"
+run "cybertrain gen" cybertrain gen
+no_findings
+step "cybertrain test"
+run "cybertrain test" cybertrain test
+grep -q ' 0 failures' run.log || { cat run.log >&2; fail "cybertrain test: no count of tests"; }
+step "cybertrain build"
+run "cybertrain build" cybertrain build
+serve_and_post
+refused_mailbox
+cd "$ROOT"
+rm -rf "$WORK"
+echo "application-test: PASS in ${SECONDS}s"

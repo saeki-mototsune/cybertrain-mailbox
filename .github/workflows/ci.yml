@@ -1,0 +1,96 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  # CyberTrain changes without this repository: its main is tried weekly.
+  schedule:
+    - cron: "0 18 * * 0"
+  workflow_dispatch:
+    inputs:
+      framework_ref:
+        description: "CyberTrain's branch, tag or commit to run on (empty: the default)"
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+env:
+  FRAMEWORK_REF: ${{ inputs.framework_ref || 'main' }}
+  # Not CyberTrain: on macOS's disk that is this repository's own cybertrain/.
+  CYBERTRAIN_ROOT: framework
+
+jobs:
+  # What runs under Ruby alone: script/generator-test, and the runtime's and
+  # gen's tests on CyberTrain's CRuby preview, which `cybertrain server` and
+  # `cybertrain test` use.
+  cruby:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: saeki-mototsune/CyberTrain
+          ref: ${{ env.FRAMEWORK_REF }}
+          path: framework
+          persist-credentials: false
+      - uses: ruby/setup-ruby@b3aaceaef7e0ee231b499e7b5f49c03fc1d32199 # v1.338.0
+        with:
+          ruby-version: "3.3"
+      - name: Install the headers the framework compiles against
+        run: sudo apt-get update && sudo apt-get install -y libsqlite3-dev zlib1g-dev libssl-dev
+      - run: script/generator-test
+      - run: script/test --cruby
+
+  tests:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: saeki-mototsune/CyberTrain
+          ref: ${{ env.FRAMEWORK_REF }}
+          path: framework
+          persist-credentials: false
+      # script/jis-table, which script/test runs first, needs Ruby.
+      - uses: ruby/setup-ruby@b3aaceaef7e0ee231b499e7b5f49c03fc1d32199 # v1.338.0
+        with:
+          ruby-version: "3.3"
+      - name: Install the headers the tests compile against
+        run: sudo apt-get update && sudo apt-get install -y libsqlite3-dev zlib1g-dev libssl-dev
+      - uses: ./.github/actions/setup-spinel
+        with:
+          cybertrain: framework
+      - run: script/test
+
+  # An application with a mailbox, checked, tested, built and sent mails.
+  application:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: saeki-mototsune/CyberTrain
+          ref: ${{ env.FRAMEWORK_REF }}
+          path: framework
+          persist-credentials: false
+      - uses: ruby/setup-ruby@b3aaceaef7e0ee231b499e7b5f49c03fc1d32199 # v1.338.0
+        with:
+          ruby-version: "3.3"
+      - name: Install the headers the application compiles against
+        run: sudo apt-get update && sudo apt-get install -y libsqlite3-dev zlib1g-dev libssl-dev
+      - uses: ./.github/actions/setup-spinel
+        with:
+          cybertrain: framework
+      - run: script/application-test

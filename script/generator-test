@@ -1,0 +1,46 @@
+#!/bin/sh
+# The tests that run under Ruby alone, test/generator/*.rb: what `cybertrain
+# generate action_mailbox` and `generate mailbox` write, edit and refuse, and
+# CyberTrain's lists of this package's names. The output of one that has a
+# snapshot, NAME.rb.expected, is compared with it.
+#
+#   script/generator-test              every one
+#   script/generator-test NAME...      these ones
+#
+# CYBERTRAIN_ROOT is a checkout of CyberTrain, ../CyberTrain unless set.
+set -eu
+root=$(cd "$(dirname "$0")/.." && pwd)
+framework=${CYBERTRAIN_ROOT:-$root/../CyberTrain}
+if [ ! -f "$framework/script/spinel_http_path.rb" ]; then
+  echo "generator-test: no checkout of CyberTrain in $framework: set CYBERTRAIN_ROOT to one" >&2
+  exit 2
+fi
+framework=$(cd "$framework" && pwd)
+http=$(ruby "$framework/script/spinel_http_path.rb")
+telemetry=$(ruby "$framework/script/spin_package_path.rb" spinel-telemetry)
+if [ "$#" -eq 0 ]; then
+  cd "$root/test/generator"
+  set -- *.rb
+fi
+mkdir -p "$root/build/generator-test"
+cd "$root/build/generator-test"
+status=0
+for name in "$@"; do
+  name=$(basename "$name" .rb)
+  file="$root/test/generator/$name.rb"
+  if [ ! -f "$file" ]; then
+    echo "generator-test: no test $name in test/generator" >&2
+    exit 2
+  fi
+  echo "== $name.rb"
+  ran=0
+  ruby -E UTF-8 -I "$root" -I "$framework" -I "$http" -I "$telemetry" "$file" > "$name.out" 2>&1 || ran=$?
+  if [ -f "$file.expected" ]; then
+    diff "$file.expected" "$name.out" || ran=1
+    tail -n 1 "$name.out"
+  else
+    cat "$name.out"
+  fi
+  [ "$ran" -eq 0 ] || status=1
+done
+exit "$status"
