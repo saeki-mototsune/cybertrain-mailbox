@@ -1,6 +1,7 @@
 #!/bin/sh
-# The tests that run under Ruby alone, test/generator/*.rb: CyberTrain's lists
-# of this package's names against the package. The output of one that has a
+# The tests that run under Ruby alone, test/generator/*.rb: what `cybertrain
+# generate action_mailbox` and `generate mailbox` write, edit and refuse, and
+# CyberTrain's lists of this package's names. The output of one that has a
 # snapshot, NAME.rb.expected, is compared with it.
 #
 #   script/generator-test              every one

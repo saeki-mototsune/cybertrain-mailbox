@@ -1,0 +1,65 @@
+create app/mailboxes/bug_report_mailbox.rb
+insert bin/gen.rb (require "cybertrain/generator/mailbox")
+
+next:
+  routing ... => :bug_report  # in app/mailboxes/application_mailbox.rb
+error: a mailbox name is lower-case letters, digits and _ (support, bug_report)
+error: usage: cybertrain generate mailbox NAME
+ok   generate mailbox writes a class; a bad name is refused
+ok   the class is, byte for byte, the one CyberTrain's own generator wrote
+identical app/mailboxes/bug_report_mailbox.rb
+identical bin/gen.rb (require "cybertrain/generator/mailbox")
+
+next:
+  routing ... => :bug_report  # in app/mailboxes/application_mailbox.rb
+ok   bin/gen.rb has the package's line once, whichever generator ran, and a second run changes nothing
+create app/mailboxes/orders_mailbox.rb
+identical bin/gen.rb (require "cybertrain/generator/mailbox")
+
+next:
+  routing ... => :orders_mailbox  # in app/mailboxes/application_mailbox.rb
+ok   a capital and the suffix are taken off the name
+error: usage: cybertrain generate mailbox NAME
+error: usage: cybertrain generate mailbox NAME
+error: a mailbox name is lower-case letters, digits and _ (support, bug_report)
+error: a mailbox name is lower-case letters, digits and _ (support, bug_report)
+ok   two names, --force, a digit first and the suffix alone are refused, and nothing is written
+app/mailboxes has no ApplicationMailbox
+ok   without ApplicationMailbox it is gen that refuses, and writes nothing
+usage: cybertrain generate mailbox NAME
+
+Writes app/mailboxes/NAME_mailbox.rb, a mailbox with `process`, and adds the
+line of bin/gen.rb that makes gen/mailboxes.rb of app/mailboxes. Its base
+class and the table are `cybertrain generate action_mailbox`'s. A file that
+is there is left as it is.
+ok   --help says what it writes
+create db/migrate/20260925120000_create_action_mailbox_tables.rb
+create app/mailboxes/application_mailbox.rb
+identical bin/gen.rb (require "cybertrain/generator/mailbox")
+
+next:
+  cybertrain generate active_storage  # unless done: the raw messages are blobs
+  cybertrain db migrate
+  cybertrain generate mailbox NAME    # then routing in app/mailboxes/application_mailbox.rb
+wrote public/assets/application-e16a4b99.css
+wrote public/assets/application-61ad575d.js
+wrote public/assets/.manifest
+wrote gen/routes.rb
+wrote gen/assets.rb
+wrote gen/locales.rb
+wrote gen/controllers.rb
+wrote gen/concerns.rb
+wrote gen/views.rb
+wrote gen/helpers.rb
+wrote gen/components.rb
+wrote gen/jobs.rb
+wrote gen/environments.rb
+wrote gen/test/integration/health_test.rb
+wrote gen/tests.rb
+wrote gen/migrations.rb
+wrote gen/mailboxes.rb
+wrote gen/console.rb
+wrote gen/public.rb
+wrote gen/app.rb
+ok   gen writes gen/mailboxes.rb and loads the mailboxes after ApplicationMailbox
+8 tests, 26 assertions, 0 failures

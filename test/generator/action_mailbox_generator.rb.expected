@@ -1,0 +1,40 @@
+create db/migrate/20260925120000_create_action_mailbox_tables.rb
+create app/mailboxes/application_mailbox.rb
+insert bin/gen.rb (require "cybertrain/generator/mailbox")
+
+next:
+  cybertrain generate active_storage  # unless done: the raw messages are blobs
+  cybertrain db migrate
+  cybertrain generate mailbox NAME    # then routing in app/mailboxes/application_mailbox.rb
+identical db/migrate/20260925120000_create_action_mailbox_tables.rb
+identical app/mailboxes/application_mailbox.rb
+identical bin/gen.rb (require "cybertrain/generator/mailbox")
+
+next:
+  cybertrain generate active_storage  # unless done: the raw messages are blobs
+  cybertrain db migrate
+  cybertrain generate mailbox NAME    # then routing in app/mailboxes/application_mailbox.rb
+ok   generate action_mailbox writes Rails' table and ApplicationMailbox
+ok   both files are, byte for byte, those CyberTrain's own generator wrote
+ok   bin/gen.rb has the package's line once, after the generator's
+identical db/migrate/20260925120000_create_action_mailbox_tables.rb
+identical app/mailboxes/application_mailbox.rb
+identical bin/gen.rb (require "cybertrain/generator/mailbox")
+
+next:
+  cybertrain generate active_storage  # unless done: the raw messages are blobs
+  cybertrain db migrate
+  cybertrain generate mailbox NAME    # then routing in app/mailboxes/application_mailbox.rb
+ok   run again it changes nothing, an edited ApplicationMailbox neither
+error: usage: cybertrain generate action_mailbox
+error: usage: cybertrain generate action_mailbox
+ok   an argument is refused with the usage, --force too, and nothing is written
+usage: cybertrain generate action_mailbox
+
+Writes the migration of Rails' Action Mailbox table and
+app/mailboxes/application_mailbox.rb, and adds the line of bin/gen.rb that
+makes gen/mailboxes.rb of app/mailboxes. It needs `cybertrain generate
+active_storage`: the raw messages are blobs. A file that is there is left as
+it is.
+ok   --help says what it writes
+6 tests, 17 assertions, 0 failures

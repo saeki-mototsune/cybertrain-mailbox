@@ -8,18 +8,28 @@ rest. It is a spin package, compiled into the application that depends on it.
 
 ```sh
 cybertrain spin add cybertrain-mailbox --git https://github.com/saeki-mototsune/cybertrain-mailbox --ref v0.1.0
+cybertrain generate active_storage   # unless the application has it: the raw messages are blobs
+cybertrain generate action_mailbox
+cybertrain generate mailbox support
+cybertrain db migrate
 ```
 
 It needs CyberTrain 0.7.0 or newer. Older releases hold these files
 themselves.
 
-## Mailboxes
-
-`bin/gen.rb` needs a line for them, after `require "cybertrain/generator"`:
+`generate action_mailbox` writes the migration of Rails' table
+`action_mailbox_inbound_emails` and `app/mailboxes/application_mailbox.rb`;
+`generate mailbox NAME` writes `app/mailboxes/NAME_mailbox.rb`. Each leaves a
+file that is there as it is, and adds one line to `bin/gen.rb`, after `require
+"cybertrain/generator"`:
 
 ```ruby
 require "cybertrain/generator/mailbox"
 ```
+
+With mailboxes written by hand, add that line by hand.
+
+## Mailboxes
 
 ```ruby
 # app/mailboxes/application_mailbox.rb
@@ -96,7 +106,7 @@ only sends mail needs no package.
 script/test                       # every test, compiled: some minutes each
 script/test mailbox gen_mailbox   # these ones
 script/test --cruby               # the same under Ruby, in seconds: no proof that they compile
-script/generator-test             # CyberTrain's lists of names against this package; needs no Spinel
+script/generator-test             # what the generators write, and CyberTrain's lists of names; needs no Spinel
 script/application-test           # an application with a mailbox, built, served and sent mails
 script/jis-table                  # writes cybertrain/inbound_mail/jis_table.rb from Ruby's converters
 ```
