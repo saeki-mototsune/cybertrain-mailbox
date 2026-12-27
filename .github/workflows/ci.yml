@@ -18,9 +18,7 @@ permissions:
   contents: read
 
 env:
-  # CyberTrain's branch that takes receiving mail out, until it is merged;
-  # then main, which the weekly run tries already.
-  FRAMEWORK_REF: ${{ inputs.framework_ref || (github.event_name == 'schedule' && 'main' || 'claude/project-thread-lwg2vh') }}
+  FRAMEWORK_REF: ${{ inputs.framework_ref || 'main' }}
   # Not CyberTrain: on macOS's disk that is this repository's own cybertrain/.
   CYBERTRAIN_ROOT: framework
 
