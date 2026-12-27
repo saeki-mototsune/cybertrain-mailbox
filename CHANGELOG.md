@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.0 (not released)
+## 0.1.0 (2026-12-27)
 
 - Receiving mail, which CyberTrain 0.6.1 held itself: the relay ingress,
   mailboxes and `InboundMail`, under the same `require "cybertrain/mailbox"`
