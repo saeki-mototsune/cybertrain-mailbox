@@ -1,0 +1,10 @@
+# Changelog
+
+## 0.1.0 (not released)
+
+- Receiving mail, which CyberTrain held until 0.6.1: the relay ingress,
+  mailboxes and `InboundMail`, under the same `require "cybertrain/mailbox"`
+  and `require "cybertrain/inbound_mail"`.
+- `cybertrain/generator/mailbox`, with which `spin run gen` writes
+  `gen/mailboxes.rb` of `app/mailboxes`. The mailboxes load after the
+  controllers and their concerns, where they loaded before them.

@@ -1,0 +1,107 @@
+#!/bin/sh
+# The tests of what an application compiles, test/*.rb: each is a program
+# whose output is compared with its snapshot, NAME.rb.expected.
+#
+#   script/test                        every test, compiled (spin test)
+#   script/test mailbox gen_mailbox    these ones
+#   script/test --cruby [NAME...]      the same under Ruby, on CyberTrain's
+#                                      CRuby preview: seconds, but no proof
+#                                      that they compile
+#
+# CYBERTRAIN_ROOT is a checkout of CyberTrain, ../CyberTrain unless set. The
+# tests run in build/workspace, a package made new each time that depends on
+# this one and on the checkout, as an application does. This package comes
+# first in it, so it is what is tested even with a CyberTrain that still
+# holds these files (before 0.7.0).
+#
+# First of all, in both modes, script/jis-table --check:
+# cybertrain/inbound_mail/jis_table.rb has to be what Ruby's converters give.
+#
+# test/generator/*.rb are script/generator-test's.
+set -eu
+
+usage() {
+  echo "usage: script/test [--cruby] [NAME...]" >&2
+  exit 2
+}
+
+cruby=false
+if [ "${1:-}" = --cruby ]; then
+  cruby=true
+  shift
+fi
+
+root=$(cd "$(dirname "$0")/.." && pwd)
+framework=${CYBERTRAIN_ROOT:-$root/../CyberTrain}
+if [ ! -f "$framework/script/spinel_http_path.rb" ]; then
+  echo "test: no checkout of CyberTrain in $framework: set CYBERTRAIN_ROOT to one" >&2
+  exit 2
+fi
+framework=$(cd "$framework" && pwd)
+
+cd "$root"
+tests=""
+[ "$#" -gt 0 ] || tests=$(ls test/*.rb)
+for name in "$@"; do
+  name=${name#test/}
+  file="test/${name%.rb}.rb"
+  case "$file" in
+    test/*/*) echo "test: $file is not one of test/*.rb" >&2; usage ;;
+  esac
+  if [ ! -f "$file" ]; then
+    echo "test: no test $name" >&2
+    usage
+  fi
+  tests="$tests $file"
+done
+
+ruby script/jis-table --check || {
+  echo "test: script/jis-table writes it again" >&2
+  exit 1
+}
+
+work="$root/build/workspace"
+rm -rf "$work"
+mkdir -p "$work"
+cp -Rp test "$work/test"
+
+cat > "$work/spin.toml" <<TOML
+[package]
+name = "cybertrain-mailbox-tests"
+version = "0.0.0"
+
+[dependencies]
+cybertrain-mailbox = { path = "$root" }
+cybertrain = { path = "$framework" }
+TOML
+cd "$work"
+
+status=0
+if [ "$cruby" = true ]; then
+  # As CyberTrain's script/preview-parity runs its own tests. RUBYOPT, which
+  # takes no path with a space.
+  http=$(ruby "$framework/script/spinel_http_path.rb")
+  telemetry=$(ruby "$framework/script/spin_package_path.rb" spinel-telemetry)
+  export RUBYOPT="-E UTF-8 -I$root -I$framework -I$http -I$telemetry -rcybertrain/preview"
+  passed=0
+  total=0
+  for file in $tests; do
+    total=$((total + 1))
+    if ruby "$file" > out 2>&1 && cmp -s out "$file.expected"; then
+      echo "ok   ${file#test/}"
+      passed=$((passed + 1))
+    else
+      echo "FAIL ${file#test/}"
+      diff "$file.expected" out || true
+      status=1
+    fi
+  done
+  echo "$passed/$total passed"
+else
+  # The commits CyberTrain is tested with: spin lock keeps what is pinned.
+  cp "$framework/spin.lock" spin.lock
+  spin lock > lock.log 2>&1 || { cat lock.log >&2; exit 1; }
+  # shellcheck disable=SC2086 # file names, without spaces
+  spin test $tests || status=1
+fi
+exit "$status"
