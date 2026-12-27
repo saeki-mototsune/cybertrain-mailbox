@@ -17,7 +17,7 @@ create app/mailboxes/orders_mailbox.rb
 identical bin/gen.rb (require "cybertrain/generator/mailbox")
 
 next:
-  routing ... => :orders_mailbox  # in app/mailboxes/application_mailbox.rb
+  routing ... => :orders  # in app/mailboxes/application_mailbox.rb
 ok   a capital and the suffix are taken off the name
 error: usage: cybertrain generate mailbox NAME
 error: usage: cybertrain generate mailbox NAME

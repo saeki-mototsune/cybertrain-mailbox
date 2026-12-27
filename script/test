@@ -11,8 +11,9 @@
 # CYBERTRAIN_ROOT is a checkout of CyberTrain, ../CyberTrain unless set. The
 # tests run in build/workspace, a package made new each time that depends on
 # this one and on the checkout, as an application does. This package comes
-# first in it, so it is what is tested even with a CyberTrain that still
-# holds these files (before 0.7.0).
+# first in it, so mailbox and inbound_mail test this one even with a CyberTrain
+# that still holds these files (0.6.1); gen_mailbox needs a CyberTrain whose
+# gen takes extensions (0.7.0).
 #
 # First of all, in both modes, script/jis-table --check:
 # cybertrain/inbound_mail/jis_table.rb has to be what Ruby's converters give.

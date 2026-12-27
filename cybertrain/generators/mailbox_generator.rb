@@ -27,6 +27,6 @@ class Cybertrain::Generators::MailboxGenerator < Cybertrain::Generators::Base
     add_gen_extension(files::EXTENSION)
     puts ""
     puts "next:"
-    puts "  routing ... => :#{args[0].downcase}  # in app/mailboxes/application_mailbox.rb"
+    puts "  routing ... => :#{under}  # in app/mailboxes/application_mailbox.rb"
   end
 end

@@ -85,8 +85,9 @@ curl -u "actionmailbox:$PASSWORD" -H "Content-Type: message/rfc822" --data-binar
 
 `PASSWORD` is the application's `CYBERTRAIN_INBOUND_EMAIL_PASSWORD`
 (`c.inbound_email_password` in `config/app.rb`). Until one is set the path is
-a 404. The answer is 204 for a message that was stored, or was already; 401
-for another password; 413 for a message that is too large.
+a 404. The answer is 204 for a message that was stored, or was already; 405
+for another method than POST; 401 for another password; 415 for another
+`Content-Type` than `message/rfc822`; 413 for a message that is too large.
 
 A message may have 25 MiB, but the server takes only `c.max_body_bytes` of any
 request, 10 MiB unless set. For larger mails raise it for this path:
