@@ -14,8 +14,8 @@ cybertrain generate mailbox support
 cybertrain db migrate
 ```
 
-It needs CyberTrain 0.7.0 or newer. Older releases hold these files
-themselves.
+It needs CyberTrain 0.7.0 or newer. Of the older releases only 0.6.1 receives
+mail, with these files in CyberTrain itself.
 
 `generate action_mailbox` writes the migration of Rails' table
 `action_mailbox_inbound_emails` and `app/mailboxes/application_mailbox.rb`;

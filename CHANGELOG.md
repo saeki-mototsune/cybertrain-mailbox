@@ -2,7 +2,7 @@
 
 ## 0.1.0 (not released)
 
-- Receiving mail, which CyberTrain held until 0.6.1: the relay ingress,
+- Receiving mail, which CyberTrain 0.6.1 held itself: the relay ingress,
   mailboxes and `InboundMail`, under the same `require "cybertrain/mailbox"`
   and `require "cybertrain/inbound_mail"`.
 - `cybertrain/generator/mailbox`, with which `spin run gen` writes
