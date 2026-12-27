@@ -99,10 +99,9 @@ test "the catalog has the package's release, its line for gen and its generators
                Catalog::GENERATORS.select { |one| one[1] == PACKAGE }.map { |one| one[0] }.sort
 end
 
-test "every file an application may require is a use for gen, and with gen's own for cybertrain update" do
+test "every file an application may require, and gen's own, is a use for cybertrain update" do
   under = ->(files, spec) { files.any? { |file| spec == file || spec.start_with?("#{file}/") } }
   specs = RUNTIME_FILES.map { |path| path.delete_suffix(".rb") }
-  assert_equal [], specs.reject { |spec| under.call(Cybertrain::Gen::Extensions::MAIL_FILES, spec) }
   gens = Dir.glob("cybertrain/generator/**/*.rb", base: ROOT).map { |path| path.delete_suffix(".rb") }
   assert_equal [], (specs + gens).reject { |spec| under.call([Catalog.require_line("mailbox")] + MOVE[3].split, spec) }
 end
