@@ -69,7 +69,7 @@ add_mailbox() {
 class SupportMailbox < ApplicationMailbox
   def process
     ticket = Ticket.create!(subject: mail.subject, sender: mail.from.first, logged: false)
-    NoteTicketJob.perform_later({ "id" => ticket.id })
+    NoteTicketJob.perform_later(ticket.id)
   end
 end
 RUBY
@@ -103,8 +103,8 @@ make_app() {
   run "generate active_storage" cybertrain generate active_storage
   cat > app/jobs/note_ticket_job.rb <<'RUBY'
 class NoteTicketJob < Cybertrain::Job::Base
-  def perform(args)
-    ticket = Ticket.find_by(id: Cybertrain::Cast.int(args["id"]))
+  def perform(id)
+    ticket = Ticket.find_by(id: id)
     ticket.update!(logged: true) unless ticket.nil?
   end
 end
