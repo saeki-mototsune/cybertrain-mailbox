@@ -1,8 +1,9 @@
 #!/bin/sh
-# The tests of what an application compiles, test/*.rb: each is a program
-# whose output is compared with its snapshot, NAME.rb.expected.
+# The tests of what an application compiles, test/framework/*.rb: each is a
+# program whose output is compared with its snapshot, NAME.rb.expected.
+# `spin test` runs them too, through test/package.rb.
 #
-#   script/test                        every test, compiled (spin test)
+#   script/test                        every test, compiled
 #   script/test mailbox gen_mailbox    these ones
 #   script/test --cruby [NAME...]      the same under Ruby, on CyberTrain's
 #                                      CRuby preview: seconds, but no proof
@@ -42,18 +43,20 @@ framework=$(cd "$framework" && pwd)
 
 cd "$root"
 tests=""
-[ "$#" -gt 0 ] || tests=$(ls test/*.rb)
+[ "$#" -gt 0 ] || tests=$(cd test/framework && ls *.rb | sed "s|^|test/|")
 for name in "$@"; do
   name=${name#test/}
-  file="test/${name%.rb}.rb"
+  name=${name#framework/}
+  name=${name%.rb}.rb
+  file="test/framework/$name"
   case "$file" in
-    test/*/*) echo "test: $file is not one of test/*.rb" >&2; usage ;;
+    test/framework/*/*) echo "test: test/$name is not one of test/framework/*.rb" >&2; usage ;;
   esac
   if [ ! -f "$file" ]; then
     echo "test: no test $name" >&2
     usage
   fi
-  tests="$tests $file"
+  tests="$tests test/$name"
 done
 
 ruby script/jis-table --check || {
@@ -65,6 +68,10 @@ work="$root/build/workspace"
 rm -rf "$work"
 mkdir -p "$work"
 cp -Rp test "$work/test"
+# spin test reads test/*.rb alone: here these programs are that.
+rm "$work"/test/package.rb*
+mv "$work"/test/framework/* "$work/test/"
+rmdir "$work/test/framework"
 
 cat > "$work/spin.toml" <<TOML
 [package]
