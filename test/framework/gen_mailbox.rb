@@ -9,7 +9,7 @@ require_relative "support/file_tree"
 
 # What `spin run gen` makes of app/mailboxes (docs/design.md D170) with this
 # package's line in bin/gen.rb: gen/mailboxes.rb, equal to the one
-# test/mailbox.rb runs, and its lines in gen/app.rb; and what it refuses. The
+# test/framework/mailbox.rb runs, and its lines in gen/app.rb; and what it refuses. The
 # generator's two requires are here twice, as nothing says that an
 # application has them once. The scratch application is the current directory,
 # which gen names its files by. Text only (no database).

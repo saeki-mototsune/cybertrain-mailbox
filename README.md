@@ -104,6 +104,7 @@ only sends mail needs no package.
 ## Development
 
 ```sh
+spin test                         # script/generator-test and script/test: what `spin publish` asks for
 script/test                       # every test, compiled: some minutes each
 script/test mailbox gen_mailbox   # these ones
 script/test --cruby               # the same under Ruby, in seconds: no proof that they compile
@@ -114,9 +115,13 @@ script/jis-table                  # writes cybertrain/inbound_mail/jis_table.rb 
 
 They use a checkout of CyberTrain in `../CyberTrain`, or in `CYBERTRAIN_ROOT`,
 and need Ruby; `script/test` and `script/application-test` also need the
-Spinel release that checkout pins on `PATH`. `spin test` does not run here:
-the tests need the framework, which this package does not depend on, so
-`script/test` runs them in a package that depends on both.
+Spinel release that checkout pins on `PATH`.
+
+`spin test`, which `spin publish` runs first, is the program `test/package.rb`:
+it runs `script/generator-test` and `script/test`, compiled, and shows their
+output only when they fail. The tests in `test/framework` need the framework,
+which this package does not depend on, so `script/test` runs them in a package
+that depends on both.
 
 CI (`.github/workflows/ci.yml`) runs all of the above on the CyberTrain branch
 or release `FRAMEWORK_REF` names, and once a week on CyberTrain's main.

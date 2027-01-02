@@ -47,6 +47,7 @@ jobs:
       - run: script/generator-test
       - run: script/test --cruby
 
+  # Every test compiled, as `spin publish` runs them.
   tests:
     runs-on: ubuntu-26.04
     timeout-minutes: 60
@@ -60,7 +61,7 @@ jobs:
           ref: ${{ env.FRAMEWORK_REF }}
           path: framework
           persist-credentials: false
-      # script/jis-table, which script/test runs first, needs Ruby.
+      # script/generator-test and script/jis-table need Ruby.
       - uses: ruby/setup-ruby@b3aaceaef7e0ee231b499e7b5f49c03fc1d32199 # v1.338.0
         with:
           ruby-version: "3.3"
@@ -69,7 +70,7 @@ jobs:
       - uses: ./.github/actions/setup-spinel
         with:
           cybertrain: framework
-      - run: script/test
+      - run: spin test
 
   # An application with a mailbox, checked, tested, built and sent mails.
   application:
